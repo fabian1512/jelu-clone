@@ -619,7 +619,10 @@ class BookService(
         pageable: Pageable,
     ): Page<UserBookWithoutEventsAndUserDto> =
         bookRepository.findUserBookByCriteria(userId, bookId, eventTypes, toRead, owned, borrowed, pageable).let { page ->
-            page.content.with(UserBook::book).map { it.book }.withBookDtoRelations()
+            page.content
+                .with(UserBook::book)
+                .map { it.book }
+                .withBookDtoRelations()
             page.map { it.toUserBookWthoutEventsAndUserDto() }
         }
 

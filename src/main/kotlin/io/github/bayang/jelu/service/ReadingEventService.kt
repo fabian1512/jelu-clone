@@ -2,13 +2,13 @@ package io.github.bayang.jelu.service
 
 import io.github.bayang.jelu.dao.ReadingEventRepository
 import io.github.bayang.jelu.dao.ReadingEventType
+import io.github.bayang.jelu.dao.UserBook
 import io.github.bayang.jelu.dto.CreateReadingEventDto
 import io.github.bayang.jelu.dto.ReadingEventDto
 import io.github.bayang.jelu.dto.ReadingEventStatsDto
 import io.github.bayang.jelu.dto.UpdateReadingEventDto
 import io.github.bayang.jelu.dto.UserDto
 import io.github.bayang.jelu.errors.JeluAuthenticationException
-import io.github.bayang.jelu.dao.UserBook
 import org.jetbrains.exposed.dao.with
 import org.springframework.data.domain.Pageable
 import org.springframework.stereotype.Component
