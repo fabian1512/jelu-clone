@@ -153,7 +153,10 @@ const eventLabel = (type: ReadingEventType) => {
       {{ t('reading_events.reading_events') }}:
     </p>
     <div class="relative max-w-2xl mx-auto px-4">
-      <div class="relative mb-6 flex items-center z-10">
+      <div
+        v-if="bookId"
+        class="relative mb-6 flex items-center z-10"
+      >
         <div class="flex-shrink-0 md:hidden">
           <div
             class="w-8 h-8 rounded-full flex items-center justify-center cursor-pointer bg-info"

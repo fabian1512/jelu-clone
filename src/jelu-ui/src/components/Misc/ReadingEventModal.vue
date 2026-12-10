@@ -183,7 +183,7 @@ const { typographyClasses } = useTypography()
       <!-- Ereignis-Typ -->
       <div class="rounded-xl border border-base-300 mb-3">
         <div class="text-xs font-semibold uppercase opacity-60 tracking-wider px-4 py-2 bg-base-200">
-          {{ t('reading_events.last_event_type') }}
+          {{ t('reading_events.event_type') }}
         </div>
         <div class="bg-base-100 px-4 py-3">
           <div class="flex gap-3 flex-wrap">
@@ -345,7 +345,7 @@ const { typographyClasses } = useTypography()
       <!-- Ereignis-Typ -->
       <div class="rounded-xl border border-base-300 mb-3">
         <div class="text-xs font-semibold uppercase opacity-60 tracking-wider px-4 py-2 bg-base-200">
-          {{ t('reading_events.last_event_type') }}
+          {{ t('reading_events.event_type') }}
         </div>
         <div class="bg-base-100 px-4 py-3">
           <div class="flex gap-3 flex-wrap">
