@@ -274,6 +274,10 @@ const toggleFetchMetadataModal = (currentBook: Book|undefined) => {
 }
 
 const toggleMergeBookModal = (currentBook: Book|undefined, metadata: Metadata) => {
+  if (currentBook == null) {
+    // book not loaded yet, nothing to merge into
+    return
+  }
   oruga.modal.open({
     parent: this,
     component: MergeBookModal,

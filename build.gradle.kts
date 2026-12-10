@@ -164,6 +164,16 @@ val buildTaskUsingNpm =
         outputs.dir("${layout.buildDirectory.get()}/npm-output")
     }
 
+// Type-check the web UI (vue-tsc); vite build alone does not check types. Run in CI, not part of bootJar.
+tasks.register<NpmTask>("npmTypeCheck") {
+    dependsOn("npmInstall")
+    npmCommand.set(listOf("run", "tsc"))
+    inputs.dir("src/jelu-ui/src")
+    inputs.file("src/jelu-ui/tsconfig.json")
+    inputs.file("src/jelu-ui/package.json")
+    inputs.file("src/jelu-ui/package-lock.json")
+}
+
 tasks.register<Sync>("copyWebDist") {
     dependsOn("npmBuild")
     from("${layout.buildDirectory.get()}/npm-output")

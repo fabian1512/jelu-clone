@@ -46,6 +46,10 @@ jobs:
           java-version: 17
           java-package: 'jdk'
           distribution: 'temurin'
+      - name: Type check (vue-tsc)
+        uses: gradle/gradle-build-action@v2
+        with:
+          arguments: npmTypeCheck
       - name: npm Build
         uses: gradle/gradle-build-action@v2
         with:

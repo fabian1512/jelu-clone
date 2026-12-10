@@ -2,7 +2,8 @@
 import ClosableBadge from './ClosableBadge.vue'
 
 const props = defineProps<{
-  modelValue: any[]
+  // books without authors/tags/translators yet carry undefined; o-taginput handles that
+  modelValue: any[] | undefined
   options: any[]
   placeholder?: string
   icon?: string

@@ -1,8 +1,10 @@
 package io.github.bayang.jelu.config
 
+import io.github.bayang.jelu.security.BEARER_PREFIX
 import io.github.bayang.jelu.security.BearerTokenAuthenticationFilter
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
+import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpMethod
 import org.springframework.security.authentication.AuthenticationProvider
 import org.springframework.security.authentication.ProviderManager
@@ -27,6 +29,7 @@ import org.springframework.security.web.csrf.CookieCsrfTokenRepository
 import org.springframework.security.web.csrf.CsrfFilter
 import org.springframework.security.web.csrf.CsrfToken
 import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler
+import org.springframework.security.web.util.matcher.RequestMatcher
 import org.springframework.web.filter.OncePerRequestFilter
 
 @Configuration
@@ -55,6 +58,14 @@ class SecurityConfig(
                 tokenRepository.setHeaderName("X-XSRF-TOKEN")
                 csrf.csrfTokenRepository(tokenRepository)
                 csrf.csrfTokenRequestHandler(CsrfTokenRequestAttributeHandler())
+                // API clients authenticate with a Bearer token in the Authorization header. Browsers never
+                // attach such a header on their own, so these requests cannot be forged cross-site and
+                // must not need the XSRF cookie (the token is validated by BearerTokenAuthenticationFilter).
+                csrf.ignoringRequestMatchers(
+                    RequestMatcher { request ->
+                        request.getHeader(HttpHeaders.AUTHORIZATION)?.startsWith(BEARER_PREFIX, ignoreCase = true) == true
+                    },
+                )
             }.addFilterAfter(
                 object : OncePerRequestFilter() {
                     override fun doFilterInternal(

@@ -11,6 +11,8 @@ export interface Metadata {
     publishedDate?: string,
     authors: Array<string>,
     translators: Array<string>,
+    // not sent by the backend MetadataDto yet; MergeBookModal copies it when present
+    narrators?: Array<string>,
     tags: Array<string>,
     series?: string,
     numberInSeries?: number,

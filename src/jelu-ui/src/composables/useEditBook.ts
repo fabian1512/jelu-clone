@@ -180,7 +180,7 @@ export function useEditBook(
   })
 
   const smallCoverUrl = computed(() => {
-    if (!userbook.value?.book?.image) return null
+    if (!userbook.value?.book?.image) return undefined
     if (userbook.value.book.image.startsWith('http') || userbook.value.book.image.startsWith('/api/')) {
       return userbook.value.book.image
     }

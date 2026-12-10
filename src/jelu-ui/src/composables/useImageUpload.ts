@@ -42,7 +42,7 @@ export function useImageUpload() {
   function getUploadPayload(): UploadPayload {
     if (!canApplyUpload.value) return null
     if (uploadType.value === 'web' && StringUtils.isNotBlank(imageUrl.value)) {
-      const url = imageUrl.value
+      const url = imageUrl.value ?? ''
       imageUrl.value = ''
       return { type: 'web', url }
     }
@@ -50,7 +50,7 @@ export function useImageUpload() {
       return { type: 'computer', file: file.value }
     }
     if (uploadType.value === 'server' && StringUtils.isNotBlank(imagePath.value)) {
-      const path = imagePath.value
+      const path = imagePath.value ?? ''
       imagePath.value = ''
       return { type: 'server', path }
     }

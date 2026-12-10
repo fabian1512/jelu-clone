@@ -84,7 +84,8 @@ const remove = async () => {
   let tags = list.value?.tags.split(",")
   let tagsId: Array<string> = []
   tags?.forEach(t => {
-    for (let ta of books?.value[0].tags) {
+    // books may be empty; then there are no tag ids to remove
+    for (let ta of books.value?.[0]?.tags ?? []) {
       if (ta.name == t) {
         tagsId.push(ta.id as string)
       }

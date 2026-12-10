@@ -31,7 +31,7 @@ const getBook = async () => {
 const username = ref("")
 
 const cardImageUrl = computed(() => {
-  if (!book.value?.image) return null
+  if (!book.value?.image) return undefined
   return StringUtils.thumbnailUrl(book.value.image, "card") ?? "/files/" + book.value.image
 })
 

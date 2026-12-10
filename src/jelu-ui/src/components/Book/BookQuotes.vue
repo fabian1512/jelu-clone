@@ -31,7 +31,7 @@ const getBook = async () => {
 
 const getBookQuotes = async () => {
   bookQuoteService.findBookQuotes(undefined, 
-    route.params.bookId as string, null, 0, 50, null)
+    route.params.bookId as string, null, 0, 50, undefined)
     .then(res => {
         if (!res.empty) {
             quotes.value = res.content

@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n';
 import { useStore } from 'vuex';
 import { useLocalStorage } from '@vueuse/core';
 import { Book, UserBook } from "../../model/Book";
+import { LibraryFilter } from "../../model/LibraryFilter";
 import { Metadata } from "../../model/Metadata";
 import { PluginInfo } from "../../model/PluginInfo";
 import { ServerSettings } from "../../model/ServerSettings";
@@ -128,17 +129,18 @@ const handleSearchResultSelect = async (result: Book | Metadata) => {
     metadataToSend = {
       title: bookResult.title,
       authors: bookResult.authors?.map(a => a.name) || [],
+      translators: bookResult.translators?.map(a => a.name) || [],
       isbn13: bookResult.isbn13,
       isbn10: bookResult.isbn10,
       publisher: bookResult.publisher,
-      publishedDate: bookResult.publishedDate,
-      pageCount: bookResult.pageCount,
+      publishedDate: bookResult.publishedDate ?? undefined,
+      pageCount: bookResult.pageCount ?? undefined,
       language: bookResult.language,
       summary: bookResult.summary,
-      image: bookResult.image,
+      image: bookResult.image ?? undefined,
       tags: bookResult.tags?.map(t => t.name) || [],
       series: bookResult.series?.[0]?.name,
-      numberInSeries: bookResult.series?.[0]?.numberInSeries,
+      numberInSeries: bookResult.series?.[0]?.numberInSeries ?? undefined,
       googleId: bookResult.googleId,
       amazonId: bookResult.amazonId,
       goodreadsId: bookResult.goodreadsId,
@@ -193,7 +195,7 @@ const handleSearchResultSelect = async (result: Book | Metadata) => {
         if (!isbn) {
           // Build plugins list from active providers (skip Goodreads if already tried)
           const activePlugins = serverSettings.value?.metadataPlugins
-            ?.filter(p => p.isEnabled && p.name !== 'goodreads')
+            ?.filter(p => p.name !== 'goodreads')
             ?.map(p => ({ name: p.name, order: p.order })) || []
           if (activePlugins.length > 0) {
             progress.value = true
@@ -221,7 +223,8 @@ const handleSearchResultSelect = async (result: Book | Metadata) => {
   searchLoading.value = false
   
   // Check if there's an existing book (was passed as prop)
-  if (props.book) {
+  const existingBook = bookData.value
+  if (props.book && existingBook) {
     // Open MergeBookModal with existing book and fetched metadata
     oruga.modal.open({
       component: MergeBookModal,
@@ -230,7 +233,7 @@ const handleSearchResultSelect = async (result: Book | Metadata) => {
       cancelable: ['outside'],
       scroll: 'clip',
       props: {
-        book: bookData.value,
+        book: existingBook,
         metadata: metadataToSend
       },
       onClose: (mergedData: any) => {
@@ -286,7 +289,7 @@ const searchLocally = async () => {
       0, // page
       10, // size - show top 10
       undefined, 
-      'ANY' // Search ALL books, not just user's
+      LibraryFilter.ANY // Search ALL books, not just user's
     )
     localResults.value = response.content
     if (localResults.value.length > 0) {
@@ -318,16 +321,18 @@ const addToLibraryAndNavigate = async (bookId: string) => {
     const metadata: Metadata = {
       title: userBook.book.title,
       authors: userBook.book.authors?.map(a => a.name) || [],
-      isbn: userBook.book.isbn13 || userBook.book.isbn10,
+      translators: userBook.book.translators?.map(a => a.name) || [],
+      isbn13: userBook.book.isbn13 ?? undefined,
+      isbn10: userBook.book.isbn10 ?? undefined,
       publisher: userBook.book.publisher,
-      publishedDate: userBook.book.publishedDate,
-      pageCount: userBook.book.pageCount,
+      publishedDate: userBook.book.publishedDate ?? undefined,
+      pageCount: userBook.book.pageCount ?? undefined,
       language: userBook.book.language,
       summary: userBook.book.summary,
-      image: userBook.book.image,
+      image: userBook.book.image ?? undefined,
       tags: userBook.book.tags?.map(t => t.name) || [],
-      series: userBook.book.series?.name,
-      numberInSeries: userBook.book.series?.numberInSeries,
+      series: userBook.book.series?.[0]?.name,
+      numberInSeries: userBook.book.series?.[0]?.numberInSeries ?? undefined,
     }
     
     // Emit metadataReceived event to pre-fill AddBook.vue
@@ -370,24 +375,25 @@ function toggleScanModal() {
           if (barcode != null) {
             // First search locally by ISBN
             try {
-              const response = await bookService.findBooks(barcode, 0, 1, undefined, 'ANY')
+              const response = await bookService.findBooks(barcode, 0, 1, undefined, LibraryFilter.ANY)
               if (response.content.length > 0) {
                 // Found locally - convert to Metadata and pass to EditBookModal
                 const book = response.content[0]
                 const metadata: Metadata = {
                   title: book.title,
                   authors: book.authors?.map(a => a.name) || [],
+                  translators: book.translators?.map(a => a.name) || [],
                   isbn13: book.isbn13,
                   isbn10: book.isbn10,
                   publisher: book.publisher,
-                  publishedDate: book.publishedDate,
-                  pageCount: book.pageCount,
+                  publishedDate: book.publishedDate ?? undefined,
+                  pageCount: book.pageCount ?? undefined,
                   language: book.language,
                   summary: book.summary,
-                  image: book.image,
+                  image: book.image ?? undefined,
                   tags: book.tags?.map(t => t.name) || [],
                   series: book.series?.[0]?.name,
-                  numberInSeries: book.series?.[0]?.numberInSeries,
+                  numberInSeries: book.series?.[0]?.numberInSeries ?? undefined,
                   googleId: book.googleId,
                   amazonId: book.amazonId,
                   goodreadsId: book.goodreadsId,
@@ -451,7 +457,7 @@ if (metadata && metadata.title) {
               }
             } catch (e) {
               console.error('External search failed', e)
-              ObjectUtils.toast(oruga, "danger", 'Suche fehlgeschlagen: ' + e.message)
+              ObjectUtils.toast(oruga, "danger", 'Suche fehlgeschlagen: ' + (e instanceof Error ? e.message : String(e)))
             } finally {
               progress.value = false
             }
@@ -490,7 +496,7 @@ const openEmptyEditBook = () => {
   const emptyMetadata: Metadata = {
     title: '',
     authors: [],
-    isbn: '',
+    translators: [],
     isbn13: '',
     isbn10: '',
     publisher: '',
@@ -509,9 +515,9 @@ const openEmptyEditBook = () => {
     active: true,
     cancelable: ['outside'],
     scroll: 'clip',
-props: {
-                    book: metadata
-                  },
+    props: {
+      book: emptyMetadata
+    },
     onClose: (args: any) => {
       if (args && args[0] === 'save') {
         emit('close')

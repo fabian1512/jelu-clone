@@ -11,6 +11,9 @@
     "esModuleInterop": true,
     "lib": ["esnext", "dom"],
     "skipLibCheck": true,
+    "paths": {
+      "@splidejs/vue-splide": ["./src/types/vue-splide.d.ts"]
+    },
     "types": ["@intlify/unplugin-vue-i18n/messages"]
   },
   "include": ["src/**/*.ts", "src/**/*.d.ts", "src/**/*.tsx", "src/**/*.vue", "vuex.d.ts"]

@@ -6,7 +6,6 @@ import { Author } from "../model/Author";
 import { Book } from "../model/Book";
 import { LibraryFilter } from "../model/LibraryFilter";
 import { Role } from "../model/Role";
-import { ReadingEventType } from "../model/ReadingEvent";
 import { createApiClient } from "./apiClientFactory";
 
 class AuthorService {
@@ -62,12 +61,12 @@ class AuthorService {
 
     getAuthorBooksById = async (
         authorId: string, page?: number, size?: number, sort?: string,
-        libraryFilter?: LibraryFilter, lastEventTypes?: Array<ReadingEventType> | null,
+        libraryFilter?: LibraryFilter, roleFilter?: Role,
         signal?: AbortSignal
     ): Promise<Page<Book>> => {
         try {
             const response = await this.client.get<Page<Book>>(`/authors/${authorId}/books`, {
-                params: { page, size, sort, libraryFilter, lastEventTypes },
+                params: { page, size, sort, libraryFilter, roleFilter },
                 paramsSerializer: {
                     serialize: (params) => qs.stringify(params, { arrayFormat: "comma" })
                 },

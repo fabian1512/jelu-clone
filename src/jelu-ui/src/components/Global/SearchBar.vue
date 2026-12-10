@@ -58,7 +58,7 @@ function openImportBookModal() {
     active: true,
     cancelable: ['outside'],
     scroll: 'keep',
-    props: { book: null },
+    props: { book: undefined },
     events: {
       metadataReceived: (modalMetadata: any) => {
         localStorage.setItem('pendingAddBookMetadata', JSON.stringify(modalMetadata))

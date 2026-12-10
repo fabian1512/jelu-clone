@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useLocalStorage, useTitle } from '@vueuse/core';
-import { BarElement, CategoryScale, ChartData, Chart as ChartJS, Legend, LinearScale, LineController, LineElement, PointElement, Title, Tooltip } from 'chart.js';
+import { BarElement, CategoryScale, ChartData, ChartOptions, Chart as ChartJS, Legend, LinearScale, LineController, LineElement, PointElement, Title, Tooltip, TooltipItem } from 'chart.js';
 import dayjs from "dayjs";
 import { computed, Ref, ref, watch } from "vue";
 import { Bar } from 'vue-chartjs';
@@ -151,7 +151,7 @@ const yearChartData = ref<ChartData<'bar'>>({
       datasets: []
 })
 const numbers = ["0", "1","2", "3", "4", "5", "6", "7", "8", "9"]
-const chartOptions = ref({
+const chartOptions = ref<ChartOptions<'bar'>>({
       responsive: true,
       maintainAspectRatio: true,
       scales : {
@@ -165,7 +165,7 @@ const chartOptions = ref({
       plugins: {
         tooltip: {
             callbacks: {
-                label: function(context) {
+                label: function(context: TooltipItem<'bar'>) {
                     let label = context.dataset.label || '';
                     label += ': ';
                     if (context.dataset.label === t('book.price') && context.parsed.y !== null) {
@@ -175,7 +175,7 @@ const chartOptions = ref({
                     }
                     return label;
                 },
-                title: function(ctx) {
+                title: function(ctx: TooltipItem<'bar'>[]) {
                   let label = ctx.length > 0 ? ctx[0].label : ""
                   if (label.length > 0 && label[0] in numbers) {
                     return label

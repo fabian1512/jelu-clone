@@ -71,7 +71,7 @@ const form = reactive({
   originalTitle: "",
   price: null
 });
-const eventType = ref("FINISHED");
+const eventType = ref<string | null>("FINISHED");
 const eventDate: Ref<Date|null> = ref(new Date());
 
 const {
@@ -368,7 +368,7 @@ const toggleModal = (file: boolean) => {
     cancelable: ['outside'],
     scroll: 'keep',
     props: {
-        "book": null,
+        "book": undefined,
       },
     events: {
       metadataReceived: (modalMetadata: Metadata) => {
@@ -677,7 +677,7 @@ onMounted(() => {
             name="isbn10"
             class="input w-full focus:input-accent validator"
             :valid="isbn10ValidationMessage.length < 1"
-            @blur="validateIsbn10($event.target.value)"
+            @blur="validateIsbn10(($event.target as HTMLInputElement).value)"
           >
           <div class="text-error">
             {{ isbn10ValidationMessage }}
@@ -693,7 +693,7 @@ onMounted(() => {
             name="isbn13"
             class="input w-full focus:input-accent validator"
             :valid="isbn13ValidationMessage.length < 1"
-            @blur="validateIsbn13($event.target.value)"
+            @blur="validateIsbn13(($event.target as HTMLInputElement).value)"
           >
           <div class="text-error">
             {{ isbn13ValidationMessage }}
@@ -867,7 +867,7 @@ onMounted(() => {
               class="input focus:input-accent"
               min="0"
               :disabled="form.pageCount == null"
-              :max="form.pageCount"
+              :max="form.pageCount ?? undefined"
             >
             <svg
               xmlns="http://www.w3.org/2000/svg"

@@ -121,13 +121,9 @@ class ReadingEventService {
                 eventType: event.eventType,
                 startDate: event.startDate,
                 eventDate: event.endDate,
-                text: event.text,
-                userBookId: event.userBook,
                 id: event.id,
                 creationDate: event.creationDate,
                 modificationDate: event.modificationDate,
-                percent: event.percent,
-                progress: event.progress,
             });
             return resp.data;
         } catch (error) {

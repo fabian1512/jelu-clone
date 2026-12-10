@@ -30,8 +30,9 @@ export class StringUtils {
         return `/files/${name}-${variant}${ext}`
     }
 
-    public static resolveImageUrl(image: string | null | undefined): string | null {
-        if (!image) return null
+    // used for :src bindings, which expect undefined (not null) for "no image"
+    public static resolveImageUrl(image: string | null | undefined): string | undefined {
+        if (!image) return undefined
         if (image.startsWith('http')) return image
         if (image.startsWith('/')) return image
         return '/files/' + image
