@@ -177,9 +177,12 @@ class ReadingEventRepository {
             userBook.readingEvents.find { it.eventType == ReadingEventType.CURRENTLY_READING }
         val instant: Instant = nowInstant()
 
-        // we have a previous event,
-        // only update lastReadingEvent if the new one has a date and is effectively after the one already existing
-        if (userBook.lastReadingEventDate != null && createReadingEventDto.eventDate != null) {
+        // status events only set their flag (synchronizeReadingProgress) and leave the reading state alone
+        if (createReadingEventDto.eventType.isStatus) {
+            // nothing to do for lastReadingEvent
+        } else if (userBook.lastReadingEventDate != null && createReadingEventDto.eventDate != null) {
+            // we have a previous event,
+            // only update lastReadingEvent if the new one has a date and is effectively after the one already existing
             if (createReadingEventDto.eventDate.isAfter(userBook.lastReadingEventDate)) {
                 userBook.lastReadingEvent = createReadingEventDto.eventType
                 userBook.lastReadingEventDate = createReadingEventDto.eventDate
@@ -197,11 +200,7 @@ class ReadingEventRepository {
         }
         // Only update existing CURRENTLY_READING event for reading progress events (CURRENTLY_READING, FINISHED, DROPPED)
         // Status events (MARKED_OWNED, MARKED_TO_READ, MARKED_BORROWED) should always create a new event
-        if (alreadyReadingEvent != null &&
-            createReadingEventDto.eventType != ReadingEventType.MARKED_OWNED &&
-            createReadingEventDto.eventType != ReadingEventType.MARKED_TO_READ &&
-            createReadingEventDto.eventType != ReadingEventType.MARKED_BORROWED
-        ) {
+        if (alreadyReadingEvent != null && !createReadingEventDto.eventType.isStatus) {
             if (createReadingEventDto.eventDate == null || createReadingEventDto.eventDate.isAfter(alreadyReadingEvent.startDate)) {
                 logger.debug {
                     "found ${userBook.readingEvents.count()} older events in CURRENTLY_READING state for book ${userBook.book.id}"
@@ -347,6 +346,7 @@ class ReadingEventRepository {
             }
             val lastEvent =
                 this.userBook.readingEvents
+                    .filter { e -> !e.eventType.isStatus }
                     .maxByOrNull { e -> e.lastEventDate }
             if (updateReadingEventDto.eventType == ReadingEventType.FINISHED && this.userBook.toRead == true) {
                 this.userBook.toRead = null
@@ -377,6 +377,7 @@ class ReadingEventRepository {
         entity.delete()
         val lastEvent =
             userbook.readingEvents
+                .filter { e -> !e.eventType.isStatus }
                 .maxByOrNull { e -> e.modificationDate }
         if (lastEvent == null) {
             userbook.lastReadingEvent = null

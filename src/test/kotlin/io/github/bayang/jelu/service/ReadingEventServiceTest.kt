@@ -856,6 +856,33 @@ class ReadingEventServiceTest(
     }
 
     @Test
+    fun testStatusEventsDoNotReplaceReadingState() {
+        val saved =
+            bookService.save(
+                createUserBookDto(bookDto(), ReadingEventType.CURRENTLY_READING, nowInstant(), owned = false),
+                user(),
+                null,
+            )
+        Assertions.assertEquals(ReadingEventType.CURRENTLY_READING, saved.lastReadingEvent)
+
+        // a later status event sets its flag but must not replace the reading state
+        val ownedEvent =
+            readingEventService.save(
+                CreateReadingEventDto(ReadingEventType.MARKED_OWNED, saved.book.id, nowInstant().plus(1, ChronoUnit.HOURS), null),
+                user(),
+            )
+        var userbook = bookService.findUserBookById(saved.id!!)
+        Assertions.assertEquals(ReadingEventType.CURRENTLY_READING, userbook.lastReadingEvent)
+        Assertions.assertEquals(true, userbook.owned)
+
+        // deleting the status event resets the flag and keeps the reading state
+        readingEventService.deleteReadingEventById(ownedEvent.id!!)
+        userbook = bookService.findUserBookById(saved.id!!)
+        Assertions.assertEquals(ReadingEventType.CURRENTLY_READING, userbook.lastReadingEvent)
+        Assertions.assertEquals(false, userbook.owned)
+    }
+
+    @Test
     fun testFindAllForStatsAndEagerLoadedListKeepValues() {
         val saved = bookService.save(createUserBookDto(bookDto(withTags = true), ReadingEventType.FINISHED, nowInstant()), user(), null)
 

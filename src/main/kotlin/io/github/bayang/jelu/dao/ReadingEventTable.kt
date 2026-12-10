@@ -82,4 +82,12 @@ enum class ReadingEventType {
     MARKED_OWNED,
     MARKED_TO_READ,
     MARKED_BORROWED,
+    ;
+
+    /**
+     * Status events (owned, to read, borrowed) only toggle the matching flag on the user book. They are not a
+     * reading state, so they never become lastReadingEvent (upstream jelu keeps these as plain flags).
+     */
+    val isStatus: Boolean
+        get() = this == MARKED_OWNED || this == MARKED_TO_READ || this == MARKED_BORROWED
 }
