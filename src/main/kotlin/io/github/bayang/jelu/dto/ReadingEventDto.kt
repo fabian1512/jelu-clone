@@ -21,7 +21,9 @@ data class ReadingEventStatsDto(
     val eventType: ReadingEventType,
     val priceInCents: Long?,
     val startDate: Instant?,
-    val userBook: UserBookWithoutEventsDto,
+    // stats only need these two values; a full UserBook DTO loaded authors, tags, series ... per event
+    val userBookId: UUID,
+    val pageCount: Int?,
     val endDate: Instant?,
 )
 

@@ -855,6 +855,38 @@ class ReadingEventServiceTest(
         Assertions.assertEquals(3, betweenFarDates.totalElements)
     }
 
+    @Test
+    fun testFindAllForStatsAndEagerLoadedListKeepValues() {
+        val saved = bookService.save(createUserBookDto(bookDto(withTags = true), ReadingEventType.FINISHED, nowInstant()), user(), null)
+
+        // stats use a slim DTO: only user book id and page count of the book
+        val stats =
+            readingEventService.findAllForStats(
+                listOf(ReadingEventType.FINISHED),
+                user().id,
+                null,
+                null,
+                null,
+                null,
+                null,
+                Pageable.unpaged(),
+            )
+        Assertions.assertEquals(1, stats.size)
+        Assertions.assertEquals(saved.id, stats[0].userBookId)
+        Assertions.assertEquals(50, stats[0].pageCount)
+
+        // list endpoints preload relations; the mapped DTO must still carry them
+        val userBooks = bookService.findUserBookByCriteria(user().id!!, null, null, null, null, null, Pageable.ofSize(30))
+        Assertions.assertEquals(1, userBooks.totalElements)
+        val book = userBooks.content[0].book
+        Assertions.assertEquals(listOf("test author"), book.authors?.map { it.name })
+        Assertions.assertEquals(setOf("science fiction", "fantasy"), book.tags?.map { it.name }?.toSet())
+
+        val books = bookService.findAll(null, null, null, null, null, null, null, null, Pageable.ofSize(30), user(), LibraryFilter.ANY)
+        Assertions.assertEquals(listOf("test author"), books.content[0].authors?.map { it.name })
+        Assertions.assertEquals(2, books.content[0].tags?.size)
+    }
+
     fun user(): UserDto {
         val userDetail = userService.loadUserByUsername("testuser")
         return (userDetail as JeluUser).user

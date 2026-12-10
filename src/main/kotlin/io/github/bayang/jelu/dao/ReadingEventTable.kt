@@ -59,7 +59,8 @@ class ReadingEvent(
             priceInCents = this.userBook.priceInCents,
             eventType = this.eventType,
             startDate = this.startDate,
-            userBook = this.userBook.toUserBookWithoutEventsDto(),
+            userBookId = this.userBook.id.value,
+            pageCount = this.userBook.book.pageCount,
             endDate = this.endDate,
         )
 

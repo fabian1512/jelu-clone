@@ -7,6 +7,7 @@ import io.github.bayang.jelu.dao.BookRepository
 import io.github.bayang.jelu.dao.ReadingEventRepository
 import io.github.bayang.jelu.dao.ReadingEventType
 import io.github.bayang.jelu.dao.UserBook
+import io.github.bayang.jelu.dao.withBookDtoRelations
 import io.github.bayang.jelu.dto.AuthorDto
 import io.github.bayang.jelu.dto.AuthorUpdateDto
 import io.github.bayang.jelu.dto.BookCreateDto
@@ -39,6 +40,7 @@ import io.github.bayang.jelu.utils.resizeImage
 import io.github.bayang.jelu.utils.slugify
 import io.github.oshai.kotlinlogging.KotlinLogging
 import org.apache.commons.io.FilenameUtils
+import org.jetbrains.exposed.dao.with
 import org.springframework.boot.autoconfigure.web.ServerProperties
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.PageImpl
@@ -98,7 +100,7 @@ class BookService(
                     owned,
                     borrowed,
                     libraryFilter,
-                ).map { it.toBookDto() }
+                ).toBookDtoPage()
         }
     }
 
@@ -116,9 +118,9 @@ class BookService(
         user: UserDto,
         libraryFilter: LibraryFilter,
     ): Page<BookDto> =
-        bookRepository.findAll(title, isbn10, isbn13, series, authors, translators, narrators, tags, pageable, user, libraryFilter).map {
-            it.toBookDto()
-        }
+        bookRepository
+            .findAll(title, isbn10, isbn13, series, authors, translators, narrators, tags, pageable, user, libraryFilter)
+            .toBookDtoPage()
 
     @Transactional
     fun findAllAuthors(
@@ -616,8 +618,9 @@ class BookService(
         borrowed: Boolean? = null,
         pageable: Pageable,
     ): Page<UserBookWithoutEventsAndUserDto> =
-        bookRepository.findUserBookByCriteria(userId, bookId, eventTypes, toRead, owned, borrowed, pageable).map {
-            it.toUserBookWthoutEventsAndUserDto()
+        bookRepository.findUserBookByCriteria(userId, bookId, eventTypes, toRead, owned, borrowed, pageable).let { page ->
+            page.content.with(UserBook::book).map { it.book }.withBookDtoRelations()
+            page.map { it.toUserBookWthoutEventsAndUserDto() }
         }
 
     @Transactional
@@ -644,7 +647,7 @@ class BookService(
         pageable: Pageable,
         libaryFilter: LibraryFilter,
         eventTypes: List<ReadingEventType>?,
-    ): Page<BookDto> = bookRepository.findTagBooksById(tagId, user, pageable, libaryFilter, eventTypes).map { book -> book.toBookDto() }
+    ): Page<BookDto> = bookRepository.findTagBooksById(tagId, user, pageable, libaryFilter, eventTypes).toBookDtoPage()
 
     @Transactional
     fun findSeriesBooksById(
@@ -652,7 +655,7 @@ class BookService(
         user: UserDto,
         pageable: Pageable,
         libaryFilter: LibraryFilter,
-    ): Page<BookDto> = bookRepository.findSeriesBooksById(seriesId, user, pageable, libaryFilter).map { book -> book.toBookDto() }
+    ): Page<BookDto> = bookRepository.findSeriesBooksById(seriesId, user, pageable, libaryFilter).toBookDtoPage()
 
     @Transactional
     fun findSeriesById(seriesId: UUID): SeriesDto = bookRepository.findSeriesById(seriesId).toSeriesDto()
@@ -834,7 +837,7 @@ class BookService(
         pageable: Pageable,
         libaryFilter: LibraryFilter,
         role: Role = Role.ANY,
-    ): Page<BookDto> = bookRepository.findAuthorBooksById(authorId, user, pageable, libaryFilter, role).map { book -> book.toBookDto() }
+    ): Page<BookDto> = bookRepository.findAuthorBooksById(authorId, user, pageable, libaryFilter, role).toBookDtoPage()
 
     @Transactional
     fun bulkEditUserbooks(
@@ -945,4 +948,10 @@ class BookService(
 
     @Transactional
     fun stats(userId: UUID): TotalsStatsDto = bookRepository.stats(userId).toTotalsStatsDto()
+
+    // one place for list endpoints: preload relations, then map (avoids N+1 per book)
+    private fun Page<Book>.toBookDtoPage(): Page<BookDto> {
+        content.withBookDtoRelations()
+        return map { it.toBookDto() }
+    }
 }

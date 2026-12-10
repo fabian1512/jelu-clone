@@ -6,6 +6,7 @@ import org.jetbrains.exposed.dao.UUIDEntity
 import org.jetbrains.exposed.dao.UUIDEntityClass
 import org.jetbrains.exposed.dao.id.EntityID
 import org.jetbrains.exposed.dao.id.UUIDTable
+import org.jetbrains.exposed.dao.with
 import org.jetbrains.exposed.sql.Column
 import org.jetbrains.exposed.sql.javatime.timestamp
 import java.util.UUID
@@ -33,6 +34,17 @@ object BookTable : UUIDTable("book") {
     val inventaireId: Column<String?> = varchar("inventaire_id", 128).nullable()
     val language: Column<String?> = varchar("language", 30).nullable()
     val originalTitle: Column<String?> = varchar("original_title", 1000).nullable()
+}
+
+/**
+ * Preloads the many-to-many relations toBookDto() reads (authors, translators, narrators, tags), so a page of
+ * books needs one query per relation instead of one per book and relation. Must run inside the transaction
+ * that loaded the books. seriesAndOrder and reading events are referrersOn without cache: Exposed queries
+ * them on every access anyway, so preloading them would only add queries.
+ */
+fun List<Book>.withBookDtoRelations(): List<Book> {
+    this.with(Book::authors, Book::translators, Book::narrators, Book::tags)
+    return this
 }
 
 class Book(

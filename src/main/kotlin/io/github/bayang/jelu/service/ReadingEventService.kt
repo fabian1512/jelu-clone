@@ -4,9 +4,12 @@ import io.github.bayang.jelu.dao.ReadingEventRepository
 import io.github.bayang.jelu.dao.ReadingEventType
 import io.github.bayang.jelu.dto.CreateReadingEventDto
 import io.github.bayang.jelu.dto.ReadingEventDto
+import io.github.bayang.jelu.dto.ReadingEventStatsDto
 import io.github.bayang.jelu.dto.UpdateReadingEventDto
 import io.github.bayang.jelu.dto.UserDto
 import io.github.bayang.jelu.errors.JeluAuthenticationException
+import io.github.bayang.jelu.dao.UserBook
+import org.jetbrains.exposed.dao.with
 import org.springframework.data.domain.Pageable
 import org.springframework.stereotype.Component
 import org.springframework.transaction.annotation.Transactional
@@ -42,8 +45,11 @@ class ReadingEventService(
         endedAfter: LocalDate?,
         endedBefore: LocalDate?,
         pageable: Pageable,
-    ) = readingEventRepository.findAll(eventTypes, userId, bookId, startedAfter, startedBefore, endedAfter, endedBefore, pageable).map {
-        it.toReadingEventStatsDto()
+    ): List<ReadingEventStatsDto> {
+        val events =
+            readingEventRepository.findAll(eventTypes, userId, bookId, startedAfter, startedBefore, endedAfter, endedBefore, pageable)
+        // load all user books and books in two queries instead of two per event
+        return events.content.with(ReadingEventDao::userBook, UserBook::book).map { it.toReadingEventStatsDto() }
     }
 
     @Transactional

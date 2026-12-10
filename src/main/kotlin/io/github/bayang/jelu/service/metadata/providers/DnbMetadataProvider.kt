@@ -3,15 +3,26 @@ package io.github.bayang.jelu.service.metadata.providers
 import io.github.bayang.jelu.dto.MetadataDto
 import io.github.bayang.jelu.dto.MetadataRequestDto
 import io.github.oshai.kotlinlogging.KotlinLogging
+import jakarta.annotation.PreDestroy
 import jakarta.annotation.Resource
 import org.jsoup.Jsoup
+import org.springframework.http.client.SimpleClientHttpRequestFactory
 import org.springframework.stereotype.Service
 import org.springframework.web.client.RestClient
 import org.w3c.dom.Element
 import java.util.Optional
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
+import java.util.concurrent.Future
+import java.util.concurrent.TimeUnit
 import javax.xml.parsers.DocumentBuilderFactory
 
 private val logger = KotlinLogging.logger {}
+
+// Description pages (856 links) are fetched in parallel with short timeouts; a slow page must not stall the search.
+private const val DESCRIPTION_PARALLELISM = 6
+private const val DESCRIPTION_TIMEOUT_MS = 5_000
+private const val DESCRIPTION_DEADLINE_MS = 8_000L
 
 @Service
 class DnbMetadataProvider(
@@ -20,6 +31,26 @@ class DnbMetadataProvider(
     private val name = "dnb"
     private val baseUrl = "https://services.dnb.de/sru/dnb"
     private val coverBaseUrl = "https://portal.dnb.de/opac/mvb/cover"
+
+    private val descriptionClient: RestClient =
+        RestClient
+            .builder()
+            .requestFactory(
+                SimpleClientHttpRequestFactory().apply {
+                    setConnectTimeout(DESCRIPTION_TIMEOUT_MS)
+                    setReadTimeout(DESCRIPTION_TIMEOUT_MS)
+                },
+            ).build()
+
+    private val descriptionPool: ExecutorService =
+        Executors.newFixedThreadPool(DESCRIPTION_PARALLELISM) { runnable ->
+            Thread(runnable, "dnb-description").apply { isDaemon = true }
+        }
+
+    @PreDestroy
+    fun shutdown() {
+        descriptionPool.shutdownNow()
+    }
 
     override fun name(): String = name
 
@@ -55,6 +86,7 @@ class DnbMetadataProvider(
         }
         val dto = parseRecord(records[0])
         return if (dto != null && !dto.title.isNullOrBlank()) {
+            fillDescriptions(listOf(records[0] to dto))
             logger.debug { "DNB ISBN search for '$cleanIsbn': found '${dto.title}'" }
             Optional.of(dto)
         } else {
@@ -66,13 +98,16 @@ class DnbMetadataProvider(
         title: String?,
         authors: String?,
     ): Optional<MetadataDto> {
-        val results = searchByTitleAndAuthorList(title, authors)
+        // only the first hit is used: fetch a few records and load one description instead of 20
+        val results = searchByTitleAndAuthorList(title, authors, maxRecords = 5, maxResults = 1)
         return if (results.isNotEmpty()) Optional.of(results[0]) else Optional.empty()
     }
 
     private fun searchByTitleAndAuthorList(
         title: String?,
         authors: String?,
+        maxRecords: Int = 20,
+        maxResults: Int = Int.MAX_VALUE,
     ): List<MetadataDto> {
         val queryParts = mutableListOf<String>()
         if (!title.isNullOrBlank()) {
@@ -84,14 +119,16 @@ class DnbMetadataProvider(
         if (queryParts.isEmpty()) return emptyList()
         val query = queryParts.joinToString(" AND ")
 
-        val records = fetchSruRecords(query, 20)
-        val results = mutableListOf<MetadataDto>()
-        for (record in records) {
-            val dto = parseRecord(record)
-            if (dto != null && !dto.title.isNullOrBlank()) {
-                logger.debug { "DNB search result: title='${dto.title}', image='${dto.image}', isbn13='${dto.isbn13}'" }
-                results.add(dto)
-            }
+        val records = fetchSruRecords(query, maxRecords)
+        val parsed =
+            records
+                .mapNotNull { record ->
+                    parseRecord(record)?.takeIf { !it.title.isNullOrBlank() }?.let { record to it }
+                }.take(maxResults)
+        fillDescriptions(parsed)
+        val results = parsed.map { it.second }
+        results.forEach { dto ->
+            logger.debug { "DNB search result: title='${dto.title}', image='${dto.image}', isbn13='${dto.isbn13}'" }
         }
         logger.debug { "DNB search for '$query': ${results.size} results" }
         return results
@@ -237,9 +274,8 @@ class DnbMetadataProvider(
                 }
             }
 
-            // Description from 856 links (Inhaltstext), fallback to subtitle
-            dto.summary = fetchDescription(record)
-            if (dto.summary.isNullOrBlank() && !subtitle.isNullOrBlank()) {
+            // Subtitle as fallback; the description from 856 links (Inhaltstext) is filled in by fillDescriptions
+            if (!subtitle.isNullOrBlank()) {
                 dto.summary = subtitle
             }
 
@@ -426,9 +462,39 @@ class DnbMetadataProvider(
         return urls
     }
 
-    private fun fetchDescription(record: Element): String? {
-        val urls = findDescriptionUrls(record)
+    /**
+     * Loads the description pages of all given records in parallel and overwrites the subtitle fallback
+     * where a description was found. Pages not answered within [DESCRIPTION_DEADLINE_MS] are skipped.
+     */
+    private fun fillDescriptions(items: List<Pair<Element, MetadataDto>>) {
+        // read the DOM on this thread: org.w3c.dom is not thread-safe, not even for reads
+        val jobs: List<Pair<MetadataDto, Future<String?>>> =
+            items.mapNotNull { (record, dto) ->
+                val urls = findDescriptionUrls(record)
+                if (urls.isEmpty()) {
+                    null
+                } else {
+                    dto to descriptionPool.submit<String?> { fetchDescription(urls) }
+                }
+            }
+        val deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(DESCRIPTION_DEADLINE_MS)
+        for ((dto, future) in jobs) {
+            val remaining = deadline - System.nanoTime()
+            val text =
+                try {
+                    future.get(remaining.coerceAtLeast(0), TimeUnit.NANOSECONDS)
+                } catch (e: Exception) {
+                    future.cancel(true)
+                    logger.debug { "DNB description skipped for '${dto.title}': ${e.javaClass.simpleName}" }
+                    null
+                }
+            if (!text.isNullOrBlank()) dto.summary = text
+        }
+    }
+
+    private fun fetchDescription(urls: List<String>): String? {
         for (url in urls) {
+            if (Thread.currentThread().isInterrupted) return null
             val text = fetchDescriptionFromUrl(url)
             if (!text.isNullOrBlank()) return text
         }
@@ -438,7 +504,7 @@ class DnbMetadataProvider(
     private fun fetchDescriptionFromUrl(url: String): String? {
         return try {
             val response =
-                restClient
+                descriptionClient
                     .get()
                     .uri(url)
                     .header("User-Agent", "Mozilla/5.0 (compatible; JeluBot/1.0)")
