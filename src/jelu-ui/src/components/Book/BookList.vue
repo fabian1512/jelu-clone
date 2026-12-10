@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useThrottleFn, useTitle } from '@vueuse/core';
 import { useRouteQuery } from '@vueuse/router';
+import { useRoute } from 'vue-router';
 import axios from 'axios';
 import { computed, onMounted, onUnmounted, Ref, ref, watch } from "vue";
 import { useI18n } from 'vue-i18n';
@@ -51,24 +52,27 @@ const TO_READ_KEY = "bookToRead";
 const OWNED_KEY = "bookOwned";
 const BORROWED_KEY = "bookBorrowed";
 
-// Restore saved settings
-onMounted(() => {
+// Restore saved settings synchronously, before the watchers below exist and before the first fetch,
+// so opening the list triggers exactly one request. Filters given in the URL take precedence.
+{
+  const route = useRoute();
   const savedEventTypes = localStorage.getItem(EVENT_TYPES_KEY);
-  if (savedEventTypes) {
+  if (savedEventTypes && route.query.lastEventTypes === undefined) {
     try {
-      eventTypes.value = JSON.parse(savedEventTypes);
+      const parsed = JSON.parse(savedEventTypes);
+      if (Array.isArray(parsed) && parsed.length > 0) eventTypes.value = parsed;
     } catch {}
   }
 
   const savedToRead = localStorage.getItem(TO_READ_KEY);
-  if (savedToRead) toRead.value = savedToRead;
+  if (savedToRead && route.query.toRead === undefined) toRead.value = savedToRead;
 
   const savedOwned = localStorage.getItem(OWNED_KEY);
-  if (savedOwned) owned.value = savedOwned;
+  if (savedOwned && route.query.owned === undefined) owned.value = savedOwned;
 
   const savedBorrowed = localStorage.getItem(BORROWED_KEY);
-  if (savedBorrowed) borrowed.value = savedBorrowed;
-});
+  if (savedBorrowed && route.query.borrowed === undefined) borrowed.value = savedBorrowed;
+}
 
 // Persist changes
 watch(eventTypes, (newVal) => {
@@ -207,11 +211,6 @@ function modalClosed() {
 }
 
 const { typographyClasses } = useTypography()
-
-try {
-  getBooks();
-} catch (error) {
-}
 
 </script>
 

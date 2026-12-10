@@ -90,10 +90,8 @@ const stopZxingScanner = async () => {
     zxingControls = null;
   }
 
-  if (zxingReader) {
-    zxingReader.reset();
-    zxingReader = null;
-  }
+  // @zxing/browser readers have no reset(); controls.stop() already releases the camera
+  zxingReader = null;
 };
 
 const startZxingScanner = async () => {

@@ -73,7 +73,7 @@ const getBooks = () => {
     getBooksIsLoading.value = true
     seriesService.getSeriesBooksById(route.params.seriesId as string,
       pageAsNumber.value - 1, perPage.value, sortQuery.value,
-      libraryFilter.value, booksAbortController.signal)
+      libraryFilter.value, null, booksAbortController.signal)
       .then(res => {
             total.value = res.totalElements
             books.value = res.content

@@ -16,6 +16,7 @@ import ImageUpload from '../Global/ImageUpload.vue'
 import FormField from '../Global/FormField.vue';
 import AutoImportFormModal from '../Admin/AutoImportFormModal.vue';
 import MergeBookModal from './MergeBookModal.vue';
+import EditBookModal from './EditBookModal.vue';
 
 import { useEditBook } from "../../composables/useEditBook";
 
@@ -53,6 +54,7 @@ const {
   imagePath,
   uploadPercentage,
   handleFileUpload,
+  clearImageField,
   canApplyUpload,
   applyCoverUpload,
   errorMessage,

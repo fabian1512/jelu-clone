@@ -31,6 +31,9 @@ import reactor.core.publisher.Mono
 
 private val logger = KotlinLogging.logger {}
 
+// ISBN-10/13, optionally with hyphens; anything else is not forwarded to DNB
+private val ISBN_PATTERN = Regex("^[0-9Xx-]{10,17}$")
+
 @RestController
 @RequestMapping("/api/v1")
 class MetadataController(
@@ -114,8 +117,11 @@ class MetadataController(
     @GetMapping(path = ["/dnb-cover/{isbn}"])
     fun dnbCover(
         @PathVariable("isbn") isbn: String,
-    ): ResponseEntity<ByteArray> =
-        try {
+    ): ResponseEntity<ByteArray> {
+        if (!ISBN_PATTERN.matches(isbn)) {
+            return ResponseEntity.badRequest().build()
+        }
+        return try {
             val imageBytes =
                 restClient
                     .get()
@@ -135,4 +141,5 @@ class MetadataController(
             logger.debug { "DNB cover proxy failed for isbn=$isbn: ${e.message}" }
             ResponseEntity.notFound().build()
         }
+    }
 }

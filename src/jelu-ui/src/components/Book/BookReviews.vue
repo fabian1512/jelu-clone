@@ -17,8 +17,8 @@ import { sanitizeHtml } from '../../utils/sanitizeHtml';
 const route = useRoute()
 const router = useRouter()
 const store = useStore(key)
-const { d, stringToDate } = useDates()
-const { t } = useI18n({ inheritLocale: true, useScope: 'global' })
+const { stringToDate } = useDates()
+const { t, d } = useI18n({ inheritLocale: true, useScope: 'global' })
 const { typographyClasses } = useTypography()
 
 const logged = computed(() => store.getters.getLogged)
