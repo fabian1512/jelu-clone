@@ -38,4 +38,4 @@ logging:
     name: ${jelu.database.path}/jelu.log
     #    name: \${user.home}/.jelu/jelu.log
   level:
-    io.github.bayang.jelu: DEBUG
+    io.github.bayang.jelu: INFO
