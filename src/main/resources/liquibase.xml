@@ -722,4 +722,21 @@
             <column name="config" type="varchar(5000)"/>
         </createTable>
     </changeSet>
+    <!-- foreign key lookups per book in lists (reading events of a user book, series of a book) scanned the whole table -->
+    <changeSet id="add_fk_lookup_indexes" author="frontend-refactor">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <indexExists tableName="reading_event" indexName="idx_reading_event_user_book"/>
+            </not>
+            <not>
+                <indexExists tableName="book_series" indexName="idx_book_series_book"/>
+            </not>
+        </preConditions>
+        <createIndex tableName="reading_event" indexName="idx_reading_event_user_book">
+            <column name="user_book"/>
+        </createIndex>
+        <createIndex tableName="book_series" indexName="idx_book_series_book">
+            <column name="book"/>
+        </createIndex>
+    </changeSet>
 </databaseChangeLog>
