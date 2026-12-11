@@ -2,6 +2,7 @@ package io.github.bayang.jelu.service.metadata.providers
 
 import io.github.bayang.jelu.dto.MetadataDto
 import io.github.bayang.jelu.dto.MetadataRequestDto
+import io.github.bayang.jelu.utils.secureDocumentBuilder
 import io.github.oshai.kotlinlogging.KotlinLogging
 import jakarta.annotation.PreDestroy
 import jakarta.annotation.Resource
@@ -15,7 +16,6 @@ import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.Future
 import java.util.concurrent.TimeUnit
-import javax.xml.parsers.DocumentBuilderFactory
 
 private val logger = KotlinLogging.logger {}
 
@@ -158,9 +158,7 @@ class DnbMetadataProvider(
 
             if (response.isNullOrBlank()) return emptyList()
 
-            val factory = DocumentBuilderFactory.newInstance()
-            factory.isNamespaceAware = false
-            val builder = factory.newDocumentBuilder()
+            val builder = secureDocumentBuilder()
             val doc = builder.parse(response.byteInputStream())
             val recordNodes = doc.getElementsByTagName("record")
             val records = mutableListOf<Element>()

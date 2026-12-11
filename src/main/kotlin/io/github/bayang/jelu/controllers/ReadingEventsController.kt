@@ -212,22 +212,18 @@ class ReadingEventsController(
                 Pageable.unpaged(),
             )
         val monthStats = mutableMapOf<Int, MonthStatsCentsDto>()
-        val pricesAlreadyAdded = mutableMapOf<Int, MutableSet<UUID>>()
-        events.forEach {
+        // like the yearly stats: a book's price counts once per year, in the month it was first finished
+        val pricedUserBooks = mutableSetOf<UUID>()
+        // sorted, so the price lands in the first month the book was finished
+        val sortedEvents = events.sortedBy { it.endDate }
+        sortedEvents.forEach {
             val eventDate = it.endDate ?: return@forEach
             val month = OffsetDateTime.ofInstant(eventDate, ZoneId.systemDefault()).monthValue
             if (monthStats.containsKey(month)) {
                 if (it.eventType == ReadingEventType.DROPPED) {
                     monthStats[month] = monthStats[month]!!.copy(dropped = monthStats[month]!!.dropped + 1)
                 } else if (it.eventType == ReadingEventType.FINISHED) {
-                    var price: Long = 0
-                    if (!pricesAlreadyAdded.containsKey(month)) {
-                        pricesAlreadyAdded[month] = mutableSetOf()
-                    }
-                    if (!pricesAlreadyAdded[month]!!.contains(it.userBookId)) {
-                        pricesAlreadyAdded[month]!!.add(it.userBookId)
-                        price = it.priceInCents ?: 0
-                    }
+                    val price: Long = if (pricedUserBooks.add(it.userBookId)) it.priceInCents ?: 0 else 0
                     monthStats[month] =
                         monthStats[month]!!.copy(
                             finished = monthStats[month]!!.finished + 1,
@@ -241,8 +237,7 @@ class ReadingEventsController(
                 if (it.eventType == ReadingEventType.DROPPED) {
                     monthStats[month] = MonthStatsCentsDto(year = year, dropped = 1, month = month)
                 } else if (it.eventType == ReadingEventType.FINISHED) {
-                    val price = it.priceInCents ?: 0
-                    pricesAlreadyAdded[month] = mutableSetOf(it.userBookId)
+                    val price: Long = if (pricedUserBooks.add(it.userBookId)) it.priceInCents ?: 0 else 0
                     monthStats[month] =
                         MonthStatsCentsDto(
                             year = year,

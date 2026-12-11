@@ -378,12 +378,13 @@ class ReadingEventRepository {
         val lastEvent =
             userbook.readingEvents
                 .filter { e -> !e.eventType.isStatus }
-                .maxByOrNull { e -> e.modificationDate }
+                // same rule as updateReadingEvent: the latest event by its own date, not by when it was last edited
+                .maxByOrNull { e -> e.lastEventDate }
         if (lastEvent == null) {
             userbook.lastReadingEvent = null
             userbook.lastReadingEventDate = null
         } else {
-            userbook.lastReadingEventDate = lastEvent.modificationDate
+            userbook.lastReadingEventDate = lastEvent.lastEventDate
             userbook.lastReadingEvent = lastEvent.eventType
         }
     }

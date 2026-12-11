@@ -1,8 +1,7 @@
-version: "3.8"
-
 services:
   jelu:
-    image: ghcr.io/fabian1512/jelu:latest
+    # built by .github/workflows/docker-publish.yml: tag "frontend-refactor" from that branch, "latest" from main
+    image: ghcr.io/fabian1512/jelu-clone:frontend-refactor
     container_name: jelu
     ports:
       - "11111:11111"

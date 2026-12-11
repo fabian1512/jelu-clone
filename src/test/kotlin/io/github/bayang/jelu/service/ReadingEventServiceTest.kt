@@ -856,6 +856,29 @@ class ReadingEventServiceTest(
     }
 
     @Test
+    fun testDeleteEventPicksLatestEventByDateNotByModification() {
+        val tenDaysAgo = nowInstant().minus(10, ChronoUnit.DAYS)
+        val saved = bookService.save(createUserBookDto(bookDto(), ReadingEventType.FINISHED, tenDaysAgo), user(), null)
+        // an old DROPPED event, created (= modified) after the FINISHED one
+        readingEventService.save(
+            CreateReadingEventDto(
+                ReadingEventType.DROPPED,
+                saved.book.id,
+                nowInstant().minus(100, ChronoUnit.DAYS),
+                nowInstant().minus(110, ChronoUnit.DAYS),
+            ),
+            user(),
+        )
+        val reading = readingEventService.save(CreateReadingEventDto(ReadingEventType.CURRENTLY_READING, saved.book.id, null, null), user())
+        Assertions.assertEquals(ReadingEventType.CURRENTLY_READING, bookService.findUserBookById(saved.id!!).lastReadingEvent)
+
+        // after deleting the current event the most recent remaining one (FINISHED, 10 days ago) is the state,
+        // not the most recently modified one (DROPPED, 100 days ago)
+        readingEventService.deleteReadingEventById(reading.id!!)
+        Assertions.assertEquals(ReadingEventType.FINISHED, bookService.findUserBookById(saved.id!!).lastReadingEvent)
+    }
+
+    @Test
     fun testStatusEventsDoNotReplaceReadingState() {
         val saved =
             bookService.save(
