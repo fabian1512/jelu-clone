@@ -524,7 +524,11 @@ getBook()
 
 <template>
   <div class="grid grid-cols-1 justify-center">
-    <div class="space-y-4 w-full sm:w-3/4 mx-auto">
+    <!-- render only once the book is loaded: before that the page flashed the red placeholder cover and empty fields -->
+    <div
+      v-if="book"
+      class="space-y-4 w-full sm:w-3/4 mx-auto"
+    >
       <h3
         class="text-xl sm:text-2xl md:text-3xl min-h-[2.5rem]"
         :class="typographyClasses"
