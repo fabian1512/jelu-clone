@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useTitle } from '@vueuse/core';
 import { useRouteQuery } from '@vueuse/router';
+import { useRouteArrayQuery } from '../../composables/routeArrayQuery';
 import axios from 'axios';
 import { computed, onUnmounted, Ref, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -41,7 +42,7 @@ const progress: Ref<boolean> = ref(false)
 const searchRequestCounter: Ref<number> = ref(0)
 let searchAbortController: AbortController | null = null
 
-const eventTypes: Ref<Array<ReadingEventType>> = useRouteQuery('lastEventTypes', [])
+const eventTypes: Ref<Array<ReadingEventType>> = useRouteArrayQuery<ReadingEventType>('lastEventTypes')
 const toRead: Ref<string|null> = useRouteQuery('toRead', "null")
 const owned: Ref<string|null> = useRouteQuery('owned', "null")
 const borrowed: Ref<string|null> = useRouteQuery('borrowed', "null")

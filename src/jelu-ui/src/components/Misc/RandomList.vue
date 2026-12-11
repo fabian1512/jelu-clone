@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useThrottleFn, useTitle } from '@vueuse/core';
 import { useRouteQuery } from '@vueuse/router';
+import { useRouteArrayQuery } from '../../composables/routeArrayQuery';
 import { computed, Ref, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import usePagination from '../../composables/pagination';
@@ -29,7 +30,7 @@ const { sortQuery, sortOrder, sortBy, sortOrderUpdated } = useSort('random,desc'
 
 const { showSelect, selectAll, checkedCards, cardChecked, toggleEdit } = useBulkEdition(modalClosed)
 
-const eventTypes: Ref<Array<ReadingEventType>> = useRouteQuery('lastEventTypes', [])
+const eventTypes: Ref<Array<ReadingEventType>> = useRouteArrayQuery<ReadingEventType>('lastEventTypes')
 
 const userId: Ref<string|null> = useRouteQuery('userId', null)
 const username = ref("")

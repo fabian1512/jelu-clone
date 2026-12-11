@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useThrottleFn, useTitle } from '@vueuse/core';
 import { useRouteQuery } from '@vueuse/router';
+import { useRouteArrayQuery } from '../../composables/routeArrayQuery';
 import { useRoute } from 'vue-router';
 import axios from 'axios';
 import { computed, onMounted, onUnmounted, Ref, ref, watch } from "vue";
@@ -43,7 +44,7 @@ const toRead: Ref<string|null> = useRouteQuery('toRead', "null")
 const owned: Ref<string|null> = useRouteQuery('owned', "null")
 const borrowed: Ref<string|null> = useRouteQuery('borrowed', "null")
 const userId: Ref<string|null> = useRouteQuery('userId', null)
-const eventTypes: Ref<Array<ReadingEventType>> = useRouteQuery('lastEventTypes', [])
+const eventTypes: Ref<Array<ReadingEventType>> = useRouteArrayQuery<ReadingEventType>('lastEventTypes')
 const username = ref("")
 
 // --- LocalStorage keys ---
