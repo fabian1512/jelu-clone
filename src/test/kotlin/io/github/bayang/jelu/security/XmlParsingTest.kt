@@ -19,8 +19,10 @@ class XmlParsingTest {
 
     @Test
     fun externalEntityIsRejected() {
+        // trimIndent drops the blank first line, so the XML declaration stays at the very start
         val xml =
-            """<?xml version="1.0"?>
+            """
+            <?xml version="1.0"?>
             <!DOCTYPE r [<!ENTITY xxe SYSTEM "file:///etc/passwd">]>
             <r>&xxe;</r>
             """.trimIndent()
