@@ -2,6 +2,7 @@ package io.github.bayang.jelu.service
 
 import io.github.bayang.jelu.bookDto
 import io.github.bayang.jelu.config.JeluProperties
+import io.github.bayang.jelu.controllers.ReadingEventsController
 import io.github.bayang.jelu.createUserBookDto
 import io.github.bayang.jelu.dao.ReadingEventType
 import io.github.bayang.jelu.dto.CreateReadingEventDto
@@ -25,6 +26,7 @@ import org.junit.jupiter.api.io.TempDir
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.data.domain.Pageable
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken
 import java.io.File
 import java.time.LocalDate
 import java.time.OffsetDateTime
@@ -38,6 +40,7 @@ class ReadingEventServiceTest(
     @Autowired private val userService: UserService,
     @Autowired private val jeluProperties: JeluProperties,
     @Autowired private val readingEventService: ReadingEventService,
+    @Autowired private val readingEventsController: ReadingEventsController,
 ) {
     companion object {
         @TempDir
@@ -876,6 +879,32 @@ class ReadingEventServiceTest(
         // not the most recently modified one (DROPPED, 100 days ago)
         readingEventService.deleteReadingEventById(reading.id!!)
         Assertions.assertEquals(ReadingEventType.FINISHED, bookService.findUserBookById(saved.id!!).lastReadingEvent)
+    }
+
+    @Test
+    fun testPriceCountsOncePerYearInYearAndMonthStats() {
+        val year = 2020
+        val february = LocalDate.of(year, 2, 15).atTime(12, 0).atZone(ZoneId.systemDefault()).toInstant()
+        val may = LocalDate.of(year, 5, 15).atTime(12, 0).atZone(ZoneId.systemDefault()).toInstant()
+        val saved =
+            bookService.save(
+                createUserBookDto(bookDto(), ReadingEventType.FINISHED, february, priceInCents = 1000),
+                user(),
+                null,
+            )
+        // the same book finished a second time in the same year
+        readingEventService.save(CreateReadingEventDto(ReadingEventType.FINISHED, saved.book.id, may, null), user())
+        val principal = UsernamePasswordAuthenticationToken(JeluUser(user()), null, emptyList())
+
+        val yearStats = readingEventsController.stats(principal).body!!.single { it.year == year }
+        Assertions.assertEquals(2, yearStats.finished)
+        Assertions.assertEquals(10.0, yearStats.price)
+
+        // month stats add up to the year: the price lands in the first month only
+        val monthStats = readingEventsController.statsForYear(year, principal).body!!
+        Assertions.assertEquals(10.0, monthStats.single { it.month == 2 }.price)
+        Assertions.assertEquals(0.0, monthStats.single { it.month == 5 }.price)
+        Assertions.assertEquals(1, monthStats.single { it.month == 5 }.finished)
     }
 
     @Test
