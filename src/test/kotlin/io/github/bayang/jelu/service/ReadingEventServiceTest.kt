@@ -884,8 +884,18 @@ class ReadingEventServiceTest(
     @Test
     fun testPriceCountsOncePerYearInYearAndMonthStats() {
         val year = 2020
-        val february = LocalDate.of(year, 2, 15).atTime(12, 0).atZone(ZoneId.systemDefault()).toInstant()
-        val may = LocalDate.of(year, 5, 15).atTime(12, 0).atZone(ZoneId.systemDefault()).toInstant()
+        val february =
+            LocalDate
+                .of(year, 2, 15)
+                .atTime(12, 0)
+                .atZone(ZoneId.systemDefault())
+                .toInstant()
+        val may =
+            LocalDate
+                .of(year, 5, 15)
+                .atTime(12, 0)
+                .atZone(ZoneId.systemDefault())
+                .toInstant()
         val saved =
             bookService.save(
                 createUserBookDto(bookDto(), ReadingEventType.FINISHED, february, priceInCents = 1000),
